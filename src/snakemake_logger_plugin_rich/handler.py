@@ -6,7 +6,6 @@ from rich.logging import RichHandler
 from rich.panel import Panel
 from rich.progress import (
     Progress,
-    SpinnerColumn,
     TextColumn,
     TimeElapsedColumn,
 )
@@ -14,7 +13,10 @@ from snakemake_interface_logger_plugins.settings import OutputSettingsLoggerInte
 
 from snakemake_logger_plugin_rich.estimates import Estimate, RemainingColumn
 from snakemake_logger_plugin_rich.event_handler import EventHandler
-from snakemake_logger_plugin_rich.progress_bar import StackedBarColumn
+from snakemake_logger_plugin_rich.progress_bar import (
+    StackedBarColumn,
+    StateSpinnerColumn,
+)
 
 
 class RichLogHandler(RichHandler):
@@ -34,7 +36,7 @@ class RichLogHandler(RichHandler):
         # the remaining-time estimates by rule, kept by the event handler
         self.estimates: dict[str, Estimate] = {}
         self.progress = Progress(
-            SpinnerColumn(
+            StateSpinnerColumn(
                 spinner_name="dots", style="default", finished_text="[dim green]✓"
             ),
             # the active (submitted, not finished) jobs: their count and, in

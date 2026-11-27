@@ -90,3 +90,26 @@ def test_finished_jobs_feed_the_remaining_time_estimates():
     assert isinstance(total, TotalEstimate)
     seconds, incomplete = total.remaining(time.monotonic())
     assert seconds is not None and not incomplete
+
+
+def test_an_interrupted_run_is_marked():
+    """Ctrl+C stops the spinners, keeps the bars and closes with an interrupted rule."""
+    handler, out = make_handler(verbose=False)
+    handler.handle(record("", event=LogEvent.RUN_INFO, stats={"align": 2, "total": 2}))
+    handler.handle(
+        record("", event=LogEvent.JOB_INFO, jobid=1, rule_name="align", log=[])
+    )
+    handler.handle(
+        record("Terminating processes on user request, this might take some time.")
+    )
+    assert handler.interrupted
+    assert all(task.fields["interrupted"] for task in handler.progress.tasks)
+    assert handler.progress_display.live_display.transient is False
+
+    handler.handle(record("Complete log(s): .snakemake/log/run.log"))
+    handler.close()
+    output = out.getvalue()
+    assert "Interrupted" in output
+    assert "Terminating processes on user request" in output
+    assert "Workflow interrupted" in output
+    assert "Workflow Finished" not in output

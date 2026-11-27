@@ -109,3 +109,4 @@ def test_the_column_formats_the_estimate_of_the_bar_s_rule():
     assert render(column, rule="b") == "≥1:00:00"
     assert render(column, rule="unknown") == ""
     assert render(column, rule="a", total=1, completed=1) == ""
+    assert render(column, rule="a", interrupted=True) == ""

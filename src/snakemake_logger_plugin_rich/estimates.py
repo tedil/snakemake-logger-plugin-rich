@@ -127,7 +127,7 @@ class RemainingColumn(ProgressColumn):
     def render(self, task: Task) -> Text:
         estimate = self.estimates.get(task.fields.get("rule", ""))
         done = task.total is not None and task.completed >= task.total
-        if estimate is None or done:
+        if estimate is None or done or task.fields.get("interrupted"):
             return Text("")
         seconds, incomplete = estimate.remaining(monotonic())
         if seconds is None:

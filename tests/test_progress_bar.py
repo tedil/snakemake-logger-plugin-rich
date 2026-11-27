@@ -3,7 +3,11 @@ import io
 from rich.console import Console
 from rich.progress import Progress
 
-from snakemake_logger_plugin_rich.progress_bar import StackedBar, StackedBarColumn
+from snakemake_logger_plugin_rich.progress_bar import (
+    StackedBar,
+    StackedBarColumn,
+    StateSpinnerColumn,
+)
 
 
 def render(bar: StackedBar, width: int) -> list[tuple[str, str | None]]:
@@ -70,3 +74,16 @@ def test_the_column_reads_the_active_field():
     bar = column.render(progress.tasks[finished])
     assert bar.pending == 0
     assert bar.complete_style == column.finished_style
+
+
+def test_the_spinner_stops_on_an_interrupted_task():
+    column = StateSpinnerColumn(finished_text="[green]✓")
+    progress = Progress(disable=True)
+    running = progress.add_task("align", total=2, interrupted=True)
+    finished = progress.add_task("index", total=1, completed=1, interrupted=True)
+    spinning = progress.add_task("call", total=2)
+    progress.update(finished, completed=1)
+
+    assert column.render(progress.tasks[running]).plain == "■"
+    assert column.render(progress.tasks[finished]).plain == "✓"
+    assert column.render(progress.tasks[spinning]) is not column.interrupted_text
