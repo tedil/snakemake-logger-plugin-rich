@@ -5,6 +5,7 @@ They cover messages of executors that the test workflows cannot produce.
 
 import io
 import logging
+import time
 
 import pytest
 from rich.console import Console
@@ -12,6 +13,7 @@ from rich.live import Live
 from rich.progress import Progress
 from snakemake_interface_logger_plugins.common import LogEvent
 
+from snakemake_logger_plugin_rich.estimates import RuleEstimate, TotalEstimate
 from snakemake_logger_plugin_rich.event_handler import EventHandler
 
 
@@ -63,3 +65,28 @@ def test_slurm_submission_is_kept_for_the_failure_report(verbose):
         "SLURM job: 123456 (log: .snakemake/slurm_logs/rule_align/sample_a/123456.log)"
         in failure
     )
+
+
+def test_finished_jobs_feed_the_remaining_time_estimates():
+    handler, _ = make_handler(verbose=False)
+    handler.handle(
+        record(
+            "",
+            event=LogEvent.RUN_INFO,
+            stats={"align": 2, "total": 2},
+        )
+    )
+    handler.handle(
+        record("", event=LogEvent.JOB_INFO, jobid=1, rule_name="align", log=[])
+    )
+    handler.handle(record("", event=LogEvent.JOB_FINISHED, job_id=1))
+    handler.close()
+
+    align = handler.estimates["align"]
+    assert isinstance(align, RuleEstimate)
+    assert align.total == 2 and align.finished == 1
+    assert align.average is not None and align.average >= 0
+    total = handler.estimates["Total Progress"]
+    assert isinstance(total, TotalEstimate)
+    seconds, incomplete = total.remaining(time.monotonic())
+    assert seconds is not None and not incomplete
